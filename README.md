@@ -122,6 +122,15 @@ A rviz launch example for HAP LiDAR would be:
 ros2 launch livox_ros_driver2 rviz_HAP_launch.py
 ```
 
+For the MID360 series, use `MID360_launch.py`, `MID360s_launch.py`, or `MID360l_launch.py`.
+These launch files publish PointCloud2 and start RViz by default. Pass `rviz:=false`
+to run without RViz and `lidar_ip:=<IPv4 address>` to override the first
+`lidar_configs` entry in the model's JSON for this launch.
+
+```shell
+ros2 launch livox_ros_driver2 MID360_launch.py rviz:=false lidar_ip:=192.168.1.12
+```
+
 ## 3. Launch file and livox_ros_driver2 internal parameter configuration instructions
 
 ### 3.1 Launch file configuration instructions
