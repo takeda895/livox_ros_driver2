@@ -5,9 +5,8 @@ readonly VERSION_ROS2="ROS2"
 readonly VERSION_HUMBLE="humble"
 readonly VERSION_JAZZY="jazzy"
 
-pushd `pwd` > /dev/null
-cd `dirname $0`
-echo "Working Path: "`pwd`
+cd "$(dirname "$0")" || exit 1
+echo "Working Path: $(pwd)"
 
 ROS_VERSION=""
 ROS_DISTRO=""
@@ -25,50 +24,22 @@ elif [ "$1" = "ROS1" ]; then
     ROS_VERSION=${VERSION_ROS1}
 else
     echo "Invalid Argument"
-    exit
+    exit 1
 fi
-echo "ROS version is: "$ROS_VERSION
+echo "ROS version is: $ROS_VERSION"
 
-# clear `build/` folder.
-# TODO: Do not clear these folders, if the last build is based on the same ROS version.
-rm -rf ../../build/
-rm -rf ../../devel/
-rm -rf ../../install/
-# clear src/CMakeLists.txt if it exists.
-if [ -f ../CMakeLists.txt ]; then
-    rm -f ../CMakeLists.txt
-fi
-
-# exit
-
-# substitute the files/folders: CMakeList.txt, package.xml(s)
-if [ ${ROS_VERSION} = ${VERSION_ROS1} ]; then
-    if [ -f package.xml ]; then
-        rm package.xml
+if [ "$ROS_VERSION" = "$VERSION_ROS1" ]; then
+    # Clean the workspace before the ROS 1 catkin build.
+    rm -rf ../../build/ ../../devel/ ../../install/
+    if [ -f ../CMakeLists.txt ]; then
+        rm -f ../CMakeLists.txt
     fi
-    cp -f package_ROS1.xml package.xml
-elif [ ${ROS_VERSION} = ${VERSION_ROS2} ]; then
-    if [ -f package.xml ]; then
-        rm package.xml
-    fi
-    cp -f package_ROS2.xml package.xml
-    cp -rf launch_ROS2/ launch/
+    cp --remove-destination package_ROS1.xml package.xml || exit 1
+    cd ../../ || exit 1
+    catkin_make -DROS_EDITION="${VERSION_ROS1}"
+else
+    cp --remove-destination package_ROS2.xml package.xml || exit 1
+    cd ../../ || exit 1
+    colcon build --packages-select livox_ros_driver2 \
+        --cmake-args -DROS_EDITION="${VERSION_ROS2}" -DDISTRO_ROS="${ROS_DISTRO}"
 fi
-
-# build
-pushd `pwd` > /dev/null
-if [ $ROS_VERSION = ${VERSION_ROS1} ]; then
-    cd ../../
-    catkin_make -DROS_EDITION=${VERSION_ROS1}
-elif [ $ROS_VERSION = ${VERSION_ROS2} ]; then
-    cd ../../
-    colcon build --cmake-args -DROS_EDITION=${VERSION_ROS2} -DDISTRO_ROS=${ROS_DISTRO}
-fi
-popd > /dev/null
-
-# remove the substituted folders/files
-if [ $ROS_VERSION = ${VERSION_ROS2} ]; then
-    rm -rf launch/
-fi
-
-popd > /dev/null
